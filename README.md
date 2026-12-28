@@ -20,6 +20,7 @@ cargo run --release
 
 - Your server runs at home: whoever has the address can see your IP.
 - What we receive: "this address points to this IP" (off in Settings), and, for the public counters, a random id and the player count of each running server (anonymous, always on). The service is in `dns/`.
+- The app opens the port on your router (UPnP) and in the Windows firewall (Windows asks once for permission).
 - CurseForge needs a free API key from https://console.curseforge.com/, pasted into the app.
 - macOS: Apple Silicon only. The app is not signed: right click, then Open.
 

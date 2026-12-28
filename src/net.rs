@@ -78,6 +78,27 @@ fn behind_carrier(ip: IpAddr) -> bool {
     }
 }
 
+/// Lets friends through the Windows firewall (game port and the next one, for the resource pack).
+/// Asks for administrator rights once per port. macOS asks by itself; Linux desktops rarely block.
+pub fn allow_firewall(_port: u16) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const HIDDEN: u32 = 0x0800_0000;
+        let rule = format!("name=EasyCube-{_port}");
+        let exists = std::process::Command::new("netsh")
+            .args(["advfirewall", "firewall", "show", "rule", &rule])
+            .creation_flags(HIDDEN).output().is_ok_and(|o| o.status.success());
+        if !exists {
+            // Only numbers go into this line.
+            let add = format!("Start-Process netsh -Verb RunAs -WindowStyle Hidden -ArgumentList \
+                'advfirewall firewall add rule {rule} dir=in action=allow protocol=TCP localport={_port}-{}'", _port + 1);
+            let _ = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-Command", &add]).creation_flags(HIDDEN).status();
+        }
+    }
+}
+
 pub fn open_port(port: u16) -> Ports {
     let Some(lan) = lan_ip() else { return Ports::Failed };
     let options = igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() };

@@ -359,6 +359,7 @@ impl App {
         if server.upnp {
             let (port, has_pack) = (server.port, server.pack_file);
             tasks.push(task(move || {
+                net::allow_firewall(port);
                 if has_pack {
                     net::open_port(port + 1);
                 }
