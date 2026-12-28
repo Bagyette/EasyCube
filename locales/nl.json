@@ -156,5 +156,9 @@
  "addressRule": "De naam is alleen van jou zolang je server online is. Staat hij uit, dan kan iedereen hem nemen.",
  "cubeLead": "Gratis domeinen voor je projecten",
  "cubeText": "Voor je site, je server of je e-mail.",
- "cubeOpen": "cube.yt openen"
+ "cubeOpen": "cube.yt openen",
+ "statsServers": "EasyCube-servers online",
+ "statsPlayers": "Spelers nu",
+ "statsHours": "Serveruren in totaal",
+ "statsCount": "Mijn servers meetellen (anoniem)"
 }

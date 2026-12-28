@@ -156,5 +156,9 @@
  "addressRule": "Nama ini milikmu hanya selama server online. Saat mati, siapa pun bisa mengambilnya.",
  "cubeLead": "Domain gratis untuk proyekmu",
  "cubeText": "Untuk situs, server, atau e-mailmu.",
- "cubeOpen": "Buka cube.yt"
+ "cubeOpen": "Buka cube.yt",
+ "statsServers": "Server EasyCube online",
+ "statsPlayers": "Pemain saat ini",
+ "statsHours": "Total jam server",
+ "statsCount": "Hitung serverku di angka ini (anonim)"
 }

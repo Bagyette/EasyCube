@@ -110,6 +110,8 @@ impl Default for Server {
 pub struct Config {
     pub lang: String,
     pub curseforge_key: String,
+    /// The user asked not to be in the public counters.
+    pub no_stats: bool,
     pub servers: Vec<Server>,
 }
 

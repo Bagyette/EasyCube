@@ -38,7 +38,7 @@ pub enum Field { Name, Pseudo, Version, Domain, Port, Command, Player, Query, Pa
 
 #[derive(Clone, Debug)]
 pub enum Msg {
-    Tick, Tab(Tab), World(World), Settings(Settings), Select(Choice), Language(Choice), Input(Field, String),
+    Tick, Refresh, Stats(Res<net::Stats>), CountMe(bool), Sent, Tab(Tab), World(World), Settings(Settings), Select(Choice), Language(Choice), Input(Field, String),
     // wizard
     New, CancelNew, Versions(Res<Vec<String>>), Loader(Loader), Ram(u32), Cores(u32), Disk(u32),
     PickFolder, PickModpack, Eula(bool), Create, Installed(Box<Server>, Res<()>),
@@ -71,6 +71,8 @@ struct Active {
     players: Vec<String>,
     last_backup: Instant,
     last_claim: Instant,
+    /// Random, new at each start: tells running servers apart in the counters.
+    ping_id: String,
     _pack: Option<net::FileServer>,
 }
 
@@ -108,6 +110,7 @@ pub struct App {
     assets: Assets,
     icons: HashMap<String, image::Handle>,
     heads: HashMap<String, image::Handle>,
+    stats: Option<net::Stats>,
 }
 
 pub fn boot() -> (App, Task<Msg>) {
@@ -126,10 +129,10 @@ pub fn boot() -> (App, Task<Msg>) {
         command: String::new(), player: String::new(), kind: Kind::Mod, source: Source::Modrinth,
         query: String::new(), hits: vec![], props: BTreeMap::new(), pack_url: String::new(),
         rules_text: BTreeMap::new(), disk_used: 0, disk_checked: Instant::now(), confirm_delete: false,
-        closing: None, assets: Assets::default(), icons: HashMap::new(), heads: HashMap::new(), config,
+        closing: None, assets: Assets::default(), icons: HashMap::new(), heads: HashMap::new(), stats: None, config,
     };
     app.selected_changed();
-    let tasks = Task::batch([task(mc::versions, Msg::Versions), app.translations(), task(assets::load, Msg::Assets), app.head()]);
+    let tasks = Task::batch([task(mc::versions, Msg::Versions), app.translations(), task(assets::load, Msg::Assets), app.head(), task(net::stats, Msg::Stats)]);
     (app, tasks)
 }
 
@@ -155,6 +158,17 @@ fn rule_names(lang: String) -> Res<BTreeMap<String, String>> {
     let rules: BTreeMap<String, String> = all.into_iter().filter(|(k, _)| k.starts_with("gamerule.")).collect();
     write_atomic(&cache, &serde_json::to_vec(&rules).map_err(e)?)?;
     Ok(rules)
+}
+
+/// 32 hex digits, different at every start and on every computer.
+fn random_id(seed: &str) -> String {
+    use std::hash::{BuildHasher, Hasher, RandomState};
+    let half = || {
+        let mut h = RandomState::new().build_hasher();
+        h.write(seed.as_bytes());
+        h.finish()
+    };
+    format!("{:016x}{:016x}", half(), half())
 }
 
 fn slug(name: &str) -> String {
@@ -339,7 +353,7 @@ impl App {
         self.ports = None;
         self.active = Some(Active {
             id: server.id.clone(), process, status: Status::Starting, players: vec![],
-            last_backup: Instant::now(), last_claim: Instant::now(), _pack: pack,
+            last_backup: Instant::now(), last_claim: Instant::now(), ping_id: random_id(&server.id), _pack: pack,
         });
         let mut tasks = vec![];
         if server.upnp {
@@ -386,10 +400,15 @@ impl App {
         let Some(server) = self.config.servers.iter().find(|s| s.id == active.id).cloned() else { return Task::none() };
         let mut tasks = vec![];
         let exited = active.process.exited();
+        let counted = !self.config.no_stats;
+        let ping = |id: String, players: usize, stop: bool| task(move || net::ping(&id, players, stop), |()| Msg::Sent);
         while let Ok(line) = active.process.lines.try_recv() {
             match mc::parse_line(&line) {
                 mc::Event::Ready => {
                     active.status = Status::Online;
+                    if counted {
+                        tasks.push(ping(active.ping_id.clone(), 0, false));
+                    }
                     for (rule, value) in &server.gamerules {
                         active.process.send(&format!("gamerule {rule} {value}"));
                     }
@@ -418,11 +437,15 @@ impl App {
         }
         if let Some(clean) = exited {
             let wanted = active.status == Status::Stopping;
+            let ping_id = active.ping_id.clone();
             self.active = None;
             self.busy = false;
             let (port, upnp) = (server.port, server.upnp);
             let token = server.token.clone();
             let close_ports = move || {
+                if counted {
+                    net::ping(&ping_id, 0, true);
+                }
                 if !token.is_empty() {
                     let _ = net::release(&token);
                 }
@@ -449,9 +472,14 @@ impl App {
             }
             return Task::batch(tasks);
         }
-        if server.public_address && active.status != Status::Stopping && active.last_claim.elapsed() >= Duration::from_secs(60) {
+        if active.status != Status::Stopping && active.last_claim.elapsed() >= Duration::from_secs(60) {
             active.last_claim = Instant::now();
-            tasks.push(check_in(&server));
+            if server.public_address {
+                tasks.push(check_in(&server));
+            }
+            if counted && active.status == Status::Online {
+                tasks.push(ping(active.ping_id.clone(), active.players.len(), false));
+            }
         }
         let due = server.backup_hours > 0 && active.status == Status::Online
             && active.last_backup.elapsed() >= Duration::from_secs(u64::from(server.backup_hours) * 3600);
@@ -475,6 +503,14 @@ impl App {
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
             Msg::Tick => return self.tick(),
+            Msg::Refresh => return task(net::stats, Msg::Stats),
+            // Offline or service down: keep the last numbers.
+            Msg::Stats(result) => self.stats = result.ok().or(self.stats),
+            Msg::Sent => {}
+            Msg::CountMe(yes) => {
+                self.config.no_stats = !yes;
+                self.save();
+            }
             Msg::Tab(tab) => {
                 self.tab = tab;
                 self.notice = None;
@@ -886,10 +922,11 @@ impl App {
 
     pub fn subscription(&self) -> Subscription<Msg> {
         let close = window::close_requests().map(Msg::CloseWindow);
+        let refresh = iced::time::every(Duration::from_secs(60)).map(|_| Msg::Refresh);
         if self.active.is_some() {
-            Subscription::batch([close, iced::time::every(Duration::from_millis(250)).map(|_| Msg::Tick)])
+            Subscription::batch([close, refresh, iced::time::every(Duration::from_millis(250)).map(|_| Msg::Tick)])
         } else {
-            close
+            Subscription::batch([close, refresh])
         }
     }
 
@@ -928,7 +965,14 @@ impl App {
         if self.busy {
             page = page.push(text(self.t("working")).color(ORANGE));
         }
-        let page = container(page.push(body)).width(Fill).height(Fill);
+        let mut page = page.push(container(body).height(Fill));
+        if let Some(stats) = self.stats {
+            let item = |key: &str, value: u64| text(format!("{} : {value}", self.t(key))).size(12).color(MUTED);
+            page = page.push(container(row![
+                item("statsServers", stats.servers), item("statsPlayers", stats.players), item("statsHours", stats.hours),
+            ].spacing(20).wrap()).padding([6, 12]).width(Fill).style(card));
+        }
+        let page = container(page).width(Fill).height(Fill);
         let wall: Element<Msg> = match &self.assets.background {
             Some(handle) => image(handle.clone()).content_fit(iced::ContentFit::None).width(Fill).height(Fill).into(),
             None => space().width(Fill).height(Fill).into(),
@@ -977,6 +1021,7 @@ impl App {
             Row::with_children(zones).spacing(8).wrap(),
             text(self.t("cubeText")).color(MUTED),
             row![primary(self.t("cubeOpen"), Some(Msg::Open("https://cube.yt"))), plain("Telegram", Some(Msg::Open("https://t.me/cube_yt")))].spacing(8),
+            switch(!self.config.no_stats).label(self.t("statsCount")).on_toggle(Msg::CountMe),
         ].spacing(16)).padding(24).width(Fill).style(card))
     }
 

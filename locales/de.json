@@ -156,5 +156,9 @@
  "addressRule": "Der Name gehört dir nur, solange dein Server online ist. Ist er aus, kann ihn jeder nehmen.",
  "cubeLead": "Kostenlose Domains für deine Projekte",
  "cubeText": "Für deine Website, deinen Server oder deine E-Mails.",
- "cubeOpen": "cube.yt öffnen"
+ "cubeOpen": "cube.yt öffnen",
+ "statsServers": "EasyCube-Server online",
+ "statsPlayers": "Spieler gerade",
+ "statsHours": "Serverstunden insgesamt",
+ "statsCount": "Meine Server mitzählen (anonym)"
 }

@@ -59,6 +59,31 @@ class T(unittest.TestCase):
             book.claim('9.9.9.9', 25565, None)
         self.assertRaises(Refused, book.claim, '9.9.9.9', 25565, first[0]['token'])
 
+    def test_counters(self):
+        book = Book(':memory:', Fake())
+        a, b, c = 'a' * 32, 'b' * 32, 'c' * 32
+        later = lambda s: book.db.execute('UPDATE running SET seen=seen-?', (s,))
+        book.ping('8.8.8.8', a, 2, False)
+        book.ping('8.8.8.8', b, 3, False)
+        self.assertRaises(Refused, book.ping, '8.8.8.8', c, 1, False)
+        self.assertRaises(Refused, book.ping, '1.1.1.1', 'x', 1, False)
+        self.assertRaises(Refused, book.ping, '1.1.1.1', c, 10 ** 9, False)
+        self.assertEqual(book.stats(), {'servers': 2, 'players': 5, 'hours': 0})
+        # 30 minutes-long stretches: each server's time adds up
+        for _ in range(12):
+            later(150)
+            book.ping('8.8.8.8', a, 2, False)
+            book.ping('8.8.8.8', b, 3, False)
+        later(150)
+        book.ping('8.8.8.8', a, 0, True)
+        book.ping('8.8.8.8', b, 0, True)
+        self.assertEqual(book.stats(), {'servers': 0, 'players': 0, 'hours': 1})
+        # silence longer than ONLINE counts for nothing
+        book.ping('8.8.8.8', a, 0, False)
+        later(10 ** 6)
+        book.ping('8.8.8.8', a, 0, False)
+        self.assertEqual(book.stats()['hours'], 1)
+
     def test_chosen_names(self):
         dns = Fake()
         book = Book(':memory:', dns)

@@ -24,6 +24,7 @@ tiger timber toast topaz torch tower trail tree trout tulip tundra turtle twig v
 volcano waffle wagon walnut walrus water wave whale wheat whisper willow wind window winter wolf wood wren
 yarn yew zebra zephyr zinc""".split()
 SUFFIXES = [f'{sub}.{zone}' for zone in ('cube.yt', 'paw.lat') for sub in ('mc', 'gg', 'ez', 'ec')]
+ID = re.compile(r'[0-9a-f]{32}')
 NAME = re.compile(r'[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])')
 # Names that would look official or impersonate a brand.
 RESERVED = set('''www admin api panel mail smtp imap pop ns ns1 ns2 dns status abuse help support wpad isatap localhost
@@ -89,6 +90,10 @@ class Book:
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.execute('CREATE TABLE IF NOT EXISTS names(fqdn TEXT PRIMARY KEY, token TEXT UNIQUE,'
                         ' ip TEXT, port INTEGER, seen REAL)')
+        # Public counters. A running server is a random id and its player count.
+        self.db.execute('CREATE TABLE IF NOT EXISTS running(id TEXT PRIMARY KEY, ip TEXT, players INTEGER, seen REAL)')
+        self.db.execute('CREATE TABLE IF NOT EXISTS totals(seconds REAL)')
+        self.db.execute('INSERT INTO totals SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM totals)')
 
     def claim(self, ip, port, token, name='', suffix=SUFFIXES[0]):
         """name '' means: keep the current one, or pick two random words."""
@@ -149,6 +154,32 @@ class Book:
                 self.db.execute('DELETE FROM names WHERE fqdn=?', row)
         return {}
 
+    # shortcut: numbers are self-reported; per IP at most 2 servers count, enough while nobody gains from cheating.
+    def ping(self, ip, server, players, stopping):
+        if type(server) is not str or not ID.fullmatch(server) or type(players) is not int or not 0 <= players <= 500:
+            raise Refused(400, 'bad_request')
+        with self.lock:
+            now = time.time()
+            self.db.execute('DELETE FROM running WHERE seen<?', (now - ONLINE,))
+            key = digest(server)
+            row = self.db.execute('SELECT seen FROM running WHERE id=?', (key,)).fetchone()
+            if not row and self.db.execute('SELECT COUNT(*) FROM running WHERE ip=?', (ip,)).fetchone()[0] >= MAX_PER_IP:
+                raise Refused(429, 'too_many')
+            if row:
+                self.db.execute('UPDATE totals SET seconds=seconds+?', (now - row[0],))
+            if stopping:
+                self.db.execute('DELETE FROM running WHERE id=?', (key,))
+            else:
+                self.db.execute('INSERT OR REPLACE INTO running VALUES(?,?,?,?)', (key, ip, players, now))
+        return {}
+
+    def stats(self):
+        with self.lock:
+            servers, players = self.db.execute('SELECT COUNT(*), COALESCE(SUM(players), 0) FROM running WHERE seen>=?',
+                                               (time.time() - ONLINE,)).fetchone()
+            seconds = self.db.execute('SELECT seconds FROM totals').fetchone()[0]
+        return {'servers': servers, 'players': players, 'hours': int(seconds // 3600)}
+
     def known(self, fqdn):
         return self.db.execute('SELECT 1 FROM names WHERE fqdn=?', (fqdn,)).fetchone()
 
@@ -175,16 +206,25 @@ def handler(book):
     class Handler(BaseHTTPRequestHandler):
         timeout = 20
 
+        def do_GET(self):
+            if self.path == '/api/stats':
+                self.reply(200, book.stats())
+            else:
+                self.reply(404, {'error': 'not_found'})
+
         def do_POST(self):
-            self.serve(lambda ip, body: book.claim(
-                ip, body.get('port'), body.get('token'), body.get('name') or '', body.get('suffix') or SUFFIXES[0]))
+            if self.path == '/api/ping':
+                self.serve(lambda ip, body: book.ping(ip, body.get('id'), body.get('players'), body.get('stop') is True))
+            else:
+                self.serve(lambda ip, body: book.claim(
+                    ip, body.get('port'), body.get('token'), body.get('name') or '', body.get('suffix') or SUFFIXES[0]))
 
         def do_DELETE(self):
             self.serve(lambda ip, body: book.release(body.get('token')))
 
         def serve(self, action):
             try:
-                if self.path != '/api/address':
+                if self.path not in ('/api/address', '/api/ping'):
                     raise Refused(404, 'not_found')
                 # Only Caddy reaches this port; it sets X-Forwarded-For from the real peer.
                 ip = (self.headers.get('x-forwarded-for') or self.client_address[0]).split(',')[-1].strip()
@@ -194,7 +234,7 @@ def handler(book):
                 since, n = hits.get(ip, (minute, 0))
                 n = n + 1 if since == minute else 1
                 hits[ip] = (minute, n)
-                if n > 10:
+                if n > 20:
                     raise Refused(429, 'slow_down')
                 size = int(self.headers.get('content-length') or 0)
                 if not 0 < size <= 1024:

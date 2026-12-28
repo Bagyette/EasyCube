@@ -156,5 +156,9 @@
  "addressRule": "O nome é seu só enquanto o servidor está online. Desligado, qualquer um pode pegá-lo.",
  "cubeLead": "Domínios grátis para seus projetos",
  "cubeText": "Para seu site, seu servidor ou seu e-mail.",
- "cubeOpen": "Abrir cube.yt"
+ "cubeOpen": "Abrir cube.yt",
+ "statsServers": "Servidores EasyCube online",
+ "statsPlayers": "Jogadores agora",
+ "statsHours": "Total de horas de servidor",
+ "statsCount": "Contar meus servidores nesses números (anônimo)"
 }

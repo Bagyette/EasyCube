@@ -156,5 +156,9 @@
  "addressRule": "The name is yours only while your server is online. Once it is off, anyone can take it.",
  "cubeLead": "Free domains for your projects",
  "cubeText": "For your website, your server or your e-mail.",
- "cubeOpen": "Open cube.yt"
+ "cubeOpen": "Open cube.yt",
+ "statsServers": "EasyCube servers online",
+ "statsPlayers": "Players on them now",
+ "statsHours": "Total server hours",
+ "statsCount": "Count my servers in these numbers (anonymous)"
 }

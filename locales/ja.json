@@ -156,5 +156,9 @@
  "addressRule": "名前はサーバーがオンラインの間だけあなたのものです。停止中は誰でも使えます。",
  "cubeLead": "プロジェクト用の無料ドメイン",
  "cubeText": "サイト、サーバー、メールに使えます。",
- "cubeOpen": "cube.ytを開く"
+ "cubeOpen": "cube.ytを開く",
+ "statsServers": "稼働中のEasyCubeサーバー",
+ "statsPlayers": "現在のプレイヤー",
+ "statsHours": "累計サーバー稼働時間",
+ "statsCount": "自分のサーバーを集計に含める（匿名）"
 }

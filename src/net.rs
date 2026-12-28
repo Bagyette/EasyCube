@@ -34,6 +34,22 @@ pub fn release(token: &str) -> Res<()> {
     Ok(())
 }
 
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+pub struct Stats {
+    pub servers: u64,
+    pub players: u64,
+    pub hours: u64,
+}
+
+pub fn stats() -> Res<Stats> {
+    get_json("https://cube.yt/easycube/api/stats", &[])
+}
+
+/// Counts a running server: a random id and how many are playing, nothing else.
+pub fn ping(id: &str, players: usize, stop: bool) {
+    let _ = agent().post("https://cube.yt/easycube/api/ping").send_json(json!({ "id": id, "players": players, "stop": stop }));
+}
+
 pub fn lan_ip() -> Option<Ipv4Addr> {
     // Connecting a UDP socket sends nothing, it only picks the outgoing interface.
     let socket = UdpSocket::bind("0.0.0.0:0").ok()?;

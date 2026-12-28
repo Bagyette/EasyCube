@@ -156,5 +156,9 @@
  "addressRule": "Tên chỉ là của bạn khi máy chủ đang chạy. Khi tắt, ai cũng có thể lấy.",
  "cubeLead": "Tên miền miễn phí cho dự án của bạn",
  "cubeText": "Cho trang web, máy chủ hoặc e-mail.",
- "cubeOpen": "Mở cube.yt"
+ "cubeOpen": "Mở cube.yt",
+ "statsServers": "Máy chủ EasyCube đang chạy",
+ "statsPlayers": "Người chơi hiện tại",
+ "statsHours": "Tổng giờ máy chủ",
+ "statsCount": "Tính máy chủ của tôi vào số liệu (ẩn danh)"
 }

@@ -156,5 +156,9 @@
  "addressRule": "Ad yalnızca sunucun çevrimiçiyken senindir. Kapalıyken herkes alabilir.",
  "cubeLead": "Projelerin için ücretsiz alan adları",
  "cubeText": "Siten, sunucun veya e-postan için.",
- "cubeOpen": "cube.yt’yi aç"
+ "cubeOpen": "cube.yt’yi aç",
+ "statsServers": "Çevrimiçi EasyCube sunucusu",
+ "statsPlayers": "Şu anki oyuncu",
+ "statsHours": "Toplam sunucu saati",
+ "statsCount": "Sunucularımı bu sayılara kat (anonim)"
 }

@@ -156,5 +156,9 @@
  "addressRule": "이름은 서버가 켜져 있는 동안만 내 것입니다. 꺼지면 누구나 가져갈 수 있습니다.",
  "cubeLead": "내 프로젝트를 위한 무료 도메인",
  "cubeText": "웹사이트, 서버, 이메일에 쓸 수 있습니다.",
- "cubeOpen": "cube.yt 열기"
+ "cubeOpen": "cube.yt 열기",
+ "statsServers": "켜진 EasyCube 서버",
+ "statsPlayers": "현재 플레이어",
+ "statsHours": "누적 서버 시간",
+ "statsCount": "내 서버를 통계에 포함 (익명)"
 }
