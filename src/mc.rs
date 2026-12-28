@@ -497,7 +497,7 @@ mod tests {
 
     #[test]
     fn properties_round_trip() {
-        let motd = "§6Salut : a=b\\c\nligne 2 é 😀";
+        let motd = "§6Hello : a=b\\c\nline 2 é 😀";
         assert_eq!(unescape(&escape(motd)), motd);
         assert!(escape(motd).is_ascii());
     }

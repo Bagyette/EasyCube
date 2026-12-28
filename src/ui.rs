@@ -1587,9 +1587,9 @@ mod tests {
     use super::*;
     #[test]
     fn small_helpers() {
-        assert_eq!(colour_codes("&6Or & argent\\n&lx"), "§6Or & argent\n§lx");
+        assert_eq!(colour_codes("&6Gold & silver\\n&lx"), "§6Gold & silver\n§lx");
         assert_eq!(date(1_798_416_000), "2026-12-28 00:00 UTC");
         assert_eq!(humanize("keep_inventory"), "Keep inventory");
-        assert_eq!(slug("Mon Serveur !"), "mon-serveur");
+        assert_eq!(slug("My Server !"), "my-server");
     }
 }
