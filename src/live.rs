@@ -76,3 +76,24 @@ fn live() {
     }
     assert!(failed.is_empty(), "{failed:?}");
 }
+
+/// CF_KEY=... cargo test curseforge -- --ignored --nocapture
+#[test]
+#[ignore]
+fn curseforge() {
+    let key = std::env::var("CF_KEY").expect("CF_KEY");
+    let dir = app_dir().join("live").join("curseforge");
+    let server = Server { dir: dir.clone(), loader: Loader::Fabric, version: "1.21.4".into(), ..Server::default() };
+    let hits = content::search(&server, Kind::Mod, Source::CurseForge, "lithium", &key).expect("search mods");
+    println!("mod: {} icon={}", hits[0].title, !hits[0].icon.is_empty());
+    println!("added {}", content::add(&server, Kind::Mod, Source::CurseForge, &hits[0].id, &key).expect("add"));
+    for kind in [Kind::Plugin, Kind::Datapack, Kind::ResourcePack, Kind::Modpack] {
+        let found = content::search(&server, kind, Source::CurseForge, "", &key).expect("search");
+        println!("{kind:?}: {} results", found.len());
+    }
+    let mut server = Server { dir: dir.join("pack"), ..server };
+    let packs = content::search(&server, Kind::Modpack, Source::CurseForge, "fabulously optimized", &key).expect("search");
+    let result = content::remote_modpack(&mut server, Source::CurseForge, &packs[0].id, &key);
+    let mods = std::fs::read_dir(server.dir.join("mods")).map_or(0, |d| d.count());
+    println!("modpack {} -> {} {} mods={mods} {result:?}", packs[0].title, server.loader, server.version);
+}
