@@ -1,0 +1,35 @@
+[package]
+name = "easycube"
+version = "0.1.0"
+edition = "2021"
+license-file = "LICENSE"
+description = "Your own Minecraft server, on your own computer, in a few clicks"
+
+[dependencies]
+iced = { version = "0.14", features = ["tokio", "svg", "image"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+ureq = { version = "2", features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+rfd = "0.15"
+directories = "5"
+sysinfo = "0.33"
+sys-locale = "0.3"
+igd-next = "0.15"
+trash = "5"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+open = "5"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_System_Threading", "Win32_Foundation"] }
+
+[profile.release]
+strip = true
+lto = "thin"

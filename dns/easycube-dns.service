@@ -1,0 +1,19 @@
+[Unit]
+Description=EasyCube addresses (*.cube.yt, *.paw.lat)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=easycube-dns
+LoadCredential=antacloud:/opt/cube-domains/secrets/antacloud-api-key
+Environment=DB=/var/lib/easycube-dns/names.sqlite ANTACLOUD_KEY_FILE=%d/antacloud
+ExecStart=/usr/bin/python3 /opt/easycube-dns/easycube_dns.py
+Restart=on-failure
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
