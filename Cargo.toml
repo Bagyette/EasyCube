@@ -3,6 +3,7 @@ name = "easycube"
 version = "0.1.0"
 edition = "2021"
 license-file = "LICENSE"
+authors = ["Bagyette"]
 description = "Your own Minecraft server, on your own computer, in a few clicks"
 
 [dependencies]

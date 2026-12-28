@@ -24,4 +24,6 @@ cargo run --release
 - macOS: Apple Silicon only. The app is not signed: right click, then Open.
 
 The textures are not in this repository: the app takes them from the official game, downloaded from Mojang.
-Font: [Monocraft](https://github.com/IdreesInc/Monocraft) (OFL). Not affiliated with Mojang or Microsoft. See LICENSE.
+Font: [Monocraft](https://github.com/IdreesInc/Monocraft) (OFL). Not affiliated with Mojang or Microsoft.
+
+Made by Bagyette. Free to use, modify and share, not to sell or rename: see [LICENSE](LICENSE).
