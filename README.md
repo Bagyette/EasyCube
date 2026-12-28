@@ -1,29 +1,27 @@
 # EasyCube
 
-Un serveur Minecraft sur ton PC en quelques clics. Pas de compte, pas d'hébergeur, rien à configurer.
+A Minecraft server on your own computer in a few clicks. No account, no host, nothing to configure. The app speaks 17 languages.
 
-*A Minecraft server on your own computer in a few clicks. No account, no host. The app speaks 17 languages.*
+## What it does
 
-## Ça fait quoi
+- Vanilla, Paper, Purpur, Fabric, Quilt, Forge, NeoForge. Java installs itself.
+- Mods, plugins, datapacks and modpacks from Modrinth or CurseForge, or your own files.
+- RAM, cores, disk limit, console, automatic OP, game rules, MOTD, resource pack, backups.
+- 2 servers at most.
+- A free address like `pine-river.mc.cube.yt` (`mc` `gg` `ez` `ec`, on `cube.yt` or `paw.lat`), or your own domain. The name is yours while your server is online, not after.
 
-- Vanilla, Paper, Purpur, Fabric, Quilt, Forge, NeoForge. Java s'installe tout seul.
-- Mods, plugins, datapacks, modpacks depuis Modrinth ou CurseForge, ou tes fichiers.
-- RAM, cœurs, stockage, console, OP automatique, game rules, MOTD, pack de ressources, sauvegardes.
-- 2 serveurs maximum.
-- Une adresse gratuite genre `pine-river.mc.cube.yt` (`mc` `gg` `ez` `ec`, sur `cube.yt` ou `paw.lat`), ou ton domaine. Le nom est à toi tant que ton serveur est en ligne, pas après.
-
-## Compiler
+## Build
 
 ```
 cargo run --release
 ```
 
-## À savoir
+## Good to know
 
-- Ton serveur tourne chez toi : ceux qui ont l'adresse peuvent voir ton IP.
-- La seule chose qui sort de chez toi pour nous : « cette adresse pointe vers cette IP ». Ça se coupe dans les réglages. Le code du service est dans `dns/`.
-- CurseForge demande une clé API gratuite, à coller dans l'appli.
-- macOS : Apple Silicon. L'appli n'est pas signée : clic droit puis Ouvrir.
+- Your server runs at home: whoever has the address can see your IP.
+- The only thing sent to us is "this address points to this IP". You can turn it off in the settings. The service is in `dns/`.
+- CurseForge needs a free API key from https://console.curseforge.com/, pasted into the app.
+- macOS: Apple Silicon only. The app is not signed: right click, then Open.
 
-Les textures ne sont pas dans le dépôt : l’appli les prend dans le jeu officiel, téléchargé chez Mojang.
-Police [Monocraft](https://github.com/IdreesInc/Monocraft) (OFL). Pas affilié à Mojang ni Microsoft. Voir LICENSE.
+The textures are not in this repository: the app takes them from the official game, downloaded from Mojang.
+Font: [Monocraft](https://github.com/IdreesInc/Monocraft) (OFL). Not affiliated with Mojang or Microsoft. See LICENSE.
