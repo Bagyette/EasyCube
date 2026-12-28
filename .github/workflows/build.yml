@@ -15,7 +15,6 @@ jobs:
         include:
           - { os: ubuntu-latest, name: linux-x64, bin: easycube }
           - { os: windows-latest, name: windows-x64, bin: easycube.exe }
-          - { os: macos-15, name: macos-arm64, bin: easycube }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +23,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: easycube-${{ matrix.name }}
-          path: target/release/${{ matrix.bin }}
+          path: |
+            target/release/${{ matrix.bin }}
+            LICENSE
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -32,10 +33,35 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        with:
+          path: dist
       - run: |
-          for d in easycube-linux-x64 easycube-macos-arm64; do chmod +x $d/easycube; tar czf $d.tar.gz -C $d easycube; done
-          (cd easycube-windows-x64 && zip ../easycube-windows-x64.zip easycube.exe)
-          gh release create "$GITHUB_REF_NAME" *.tar.gz *.zip --repo "$GITHUB_REPOSITORY"
+          cp dist/easycube-linux-x64/target/release/easycube easycube && chmod +x easycube
+          tar czf easycube-linux-x64.tar.gz easycube LICENSE
+          cp dist/easycube-windows-x64/target/release/easycube.exe .
+          zip easycube-windows-x64.zip easycube.exe LICENSE
+          gh release create "$GITHUB_REF_NAME" *.tar.gz *.zip --title "EasyCube $GITHUB_REF_NAME" --notes "Windows 10+ and recent Linux. macOS (Apple Silicon) is added when its build finishes."
+        env:
+          GH_TOKEN: ${{ github.token }}
+  # Apart, because GitHub's Mac machines can take very long to show up: they must not hold the others back.
+  macos:
+    needs: [build, release]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: tar czf easycube-macos-arm64.tar.gz -C target/release easycube -C ../.. LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easycube-macos-arm64
+          path: easycube-macos-arm64.tar.gz
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: gh release upload "$GITHUB_REF_NAME" easycube-macos-arm64.tar.gz --clobber
         env:
           GH_TOKEN: ${{ github.token }}
