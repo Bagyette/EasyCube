@@ -42,7 +42,7 @@ jobs:
           tar czf easycube-linux-x64.tar.gz easycube LICENSE
           cp dist/easycube-windows-x64/target/release/easycube.exe .
           zip easycube-windows-x64.zip easycube.exe LICENSE
-          gh release create "$GITHUB_REF_NAME" *.tar.gz *.zip --title "EasyCube $GITHUB_REF_NAME" --notes "Windows 10+ and recent Linux. macOS (Apple Silicon) is added when its build finishes."
+          gh release create "$GITHUB_REF_NAME" *.tar.gz *.zip --title "EasyCube $GITHUB_REF_NAME" --notes "Windows 10+, recent Linux, macOS on Apple Silicon." || gh release upload "$GITHUB_REF_NAME" *.tar.gz *.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
   # Apart, because GitHub's Mac machines can take very long to show up: they must not hold the others back.
