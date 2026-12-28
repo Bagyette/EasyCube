@@ -38,7 +38,7 @@ pub enum Field { Name, Pseudo, Version, Domain, Port, Command, Player, Query, Pa
 
 #[derive(Clone, Debug)]
 pub enum Msg {
-    Tick, Refresh, Stats(Res<net::Stats>), CountMe(bool), Sent, Tab(Tab), World(World), Settings(Settings), Select(Choice), Language(Choice), Input(Field, String),
+    Tick, Refresh, Stats(Res<net::Stats>), Sent, Tab(Tab), World(World), Settings(Settings), Select(Choice), Language(Choice), Input(Field, String),
     // wizard
     New, CancelNew, Versions(Res<Vec<String>>), Loader(Loader), Ram(u32), Cores(u32), Disk(u32),
     PickFolder, PickModpack, Eula(bool), Create, Installed(Box<Server>, Res<()>),
@@ -400,15 +400,12 @@ impl App {
         let Some(server) = self.config.servers.iter().find(|s| s.id == active.id).cloned() else { return Task::none() };
         let mut tasks = vec![];
         let exited = active.process.exited();
-        let counted = !self.config.no_stats;
         let ping = |id: String, players: usize, stop: bool| task(move || net::ping(&id, players, stop), |()| Msg::Sent);
         while let Ok(line) = active.process.lines.try_recv() {
             match mc::parse_line(&line) {
                 mc::Event::Ready => {
                     active.status = Status::Online;
-                    if counted {
-                        tasks.push(ping(active.ping_id.clone(), 0, false));
-                    }
+                    tasks.push(ping(active.ping_id.clone(), 0, false));
                     for (rule, value) in &server.gamerules {
                         active.process.send(&format!("gamerule {rule} {value}"));
                     }
@@ -443,9 +440,7 @@ impl App {
             let (port, upnp) = (server.port, server.upnp);
             let token = server.token.clone();
             let close_ports = move || {
-                if counted {
-                    net::ping(&ping_id, 0, true);
-                }
+                net::ping(&ping_id, 0, true);
                 if !token.is_empty() {
                     let _ = net::release(&token);
                 }
@@ -477,7 +472,7 @@ impl App {
             if server.public_address {
                 tasks.push(check_in(&server));
             }
-            if counted && active.status == Status::Online {
+            if active.status == Status::Online {
                 tasks.push(ping(active.ping_id.clone(), active.players.len(), false));
             }
         }
@@ -507,10 +502,6 @@ impl App {
             // Offline or service down: keep the last numbers.
             Msg::Stats(result) => self.stats = result.ok().or(self.stats),
             Msg::Sent => {}
-            Msg::CountMe(yes) => {
-                self.config.no_stats = !yes;
-                self.save();
-            }
             Msg::Tab(tab) => {
                 self.tab = tab;
                 self.notice = None;
@@ -1021,7 +1012,6 @@ impl App {
             Row::with_children(zones).spacing(8).wrap(),
             text(self.t("cubeText")).color(MUTED),
             row![primary(self.t("cubeOpen"), Some(Msg::Open("https://cube.yt"))), plain("Telegram", Some(Msg::Open("https://t.me/cube_yt")))].spacing(8),
-            switch(!self.config.no_stats).label(self.t("statsCount")).on_toggle(Msg::CountMe),
         ].spacing(16)).padding(24).width(Fill).style(card))
     }
 

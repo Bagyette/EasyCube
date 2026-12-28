@@ -159,6 +159,5 @@
  "cubeOpen": "cube.yt 열기",
  "statsServers": "켜진 EasyCube 서버",
  "statsPlayers": "현재 플레이어",
- "statsHours": "누적 서버 시간",
- "statsCount": "내 서버를 통계에 포함 (익명)"
+ "statsHours": "누적 서버 시간"
 }

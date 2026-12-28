@@ -159,6 +159,5 @@
  "cubeOpen": "cube.ytを開く",
  "statsServers": "稼働中のEasyCubeサーバー",
  "statsPlayers": "現在のプレイヤー",
- "statsHours": "累計サーバー稼働時間",
- "statsCount": "自分のサーバーを集計に含める（匿名）"
+ "statsHours": "累計サーバー稼働時間"
 }

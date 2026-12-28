@@ -159,6 +159,5 @@
  "cubeOpen": "打开 cube.yt",
  "statsServers": "在线的 EasyCube 服务器",
  "statsPlayers": "当前玩家",
- "statsHours": "累计服务器时长（小时）",
- "statsCount": "将我的服务器计入统计（匿名）"
+ "statsHours": "累计服务器时长（小时）"
 }
